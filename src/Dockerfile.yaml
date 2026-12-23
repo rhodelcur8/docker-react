@@ -1,0 +1,18 @@
+# Stage 1: build the React app with Node 18 (matches react-scripts 5 compatibility)
+FROM node:18-alpine as builder
+WORKDIR /app
+# Copy manifests first so dependency install is cached until they change
+COPY package.json package-lock.json ./
+# Reproducible install from the lockfile
+RUN npm ci
+# Copy the rest of the source
+COPY . .
+# Produce the optimized static bundle in /app/build
+RUN npm run build
+
+# Stage 2: serve the static build with nginx (small runtime image)
+FROM nginx:alpine
+# Copy only the compiled output from the builder stage
+COPY --from=builder /app/build /usr/share/nginx/html
+# Optional custom nginx config (e.g. SPA fallback to index.html)
+# COPY nginx.conf /etc/nginx/conf.d/default.conf
